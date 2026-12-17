@@ -1,28 +1,46 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import {
-  Form, InputNumber, Card, Row, Col, Divider, Button, Space, Tag, Table,
-  DatePicker, message, Modal, Popconfirm, Empty, Alert, Tooltip
+  Form,
+  Input,
+  Grid,
+  InputNumber,
+  Card,
+  Divider,
+  Button,
+  Space,
+  Tag,
+  Table,
+  DatePicker,
+  message,
+  Modal,
+  Popconfirm,
+  Empty,
+  Alert,
+  Tooltip,
 } from 'antd';
 import {
-  PlayCircleOutlined, ClockCircleOutlined, ExclamationCircleOutlined,
-  ReloadOutlined, ThunderboltOutlined
+  PlayCircleOutlined,
+  ClockCircleOutlined,
+  ExclamationCircleOutlined,
+  ReloadOutlined,
+  ThunderboltOutlined,
 } from '@ant-design/icons';
 import dayjs from 'dayjs';
 import fieldService from '../../../services/fieldService';
 
-const { confirm } = Modal;
-
 const STATUS_META = {
-  PENDING:   { color: 'blue',     label: 'Chờ gửi' },
-  SENT:      { color: 'cyan',     label: 'Đã gửi edge' },
-  RUNNING:   { color: 'gold',     label: 'Đang tưới' },
-  DONE:      { color: 'green',    label: 'Hoàn tất' },
-  CANCELLED: { color: 'default',  label: 'Đã hủy' },
-  FAILED:    { color: 'red',      label: 'Thất bại' },
-  NO_ACK:    { color: 'volcano',  label: 'Không phản hồi' },
+  PENDING: { color: 'blue', label: 'Chờ gửi' },
+  SENT: { color: 'cyan', label: 'Đã gửi edge' },
+  RUNNING: { color: 'gold', label: 'Đang tưới' },
+  DONE: { color: 'green', label: 'Hoàn tất' },
+  CANCELLED: { color: 'default', label: 'Đã hủy' },
+  FAILED: { color: 'red', label: 'Thất bại' },
+  NO_ACK: { color: 'volcano', label: 'Không phản hồi' },
 };
 
 const ManualIrrigationTab = ({ fieldId, fieldName, fieldMode = 'OPERATION' }) => {
+  const { sm } = Grid.useBreakpoint();
+  const [modal, dialog] = Modal.useModal();
   const isSimulation = fieldMode === 'SIMULATION';
   const [scheduledAt, setScheduledAt] = useState(dayjs().add(5, 'minute'));
   const [durationMinutes, setDurationMinutes] = useState(10);
@@ -83,14 +101,24 @@ const ManualIrrigationTab = ({ fieldId, fieldName, fieldMode = 'OPERATION' }) =>
   };
 
   const showConfirmSchedule = () => {
-    confirm({
+    if (!scheduledAt?.isValid() || scheduledAt.isBefore(dayjs().startOf('day'))) {
+      message.error('Vui lòng chọn thời điểm tưới từ hôm nay.');
+      return;
+    }
+    modal.confirm({
       title: 'Xác nhận đặt lịch tưới?',
       icon: <ExclamationCircleOutlined />,
       content: (
         <div>
-          <p>Cánh đồng: <b>{fieldName || fieldId}</b></p>
-          <p>Thời điểm: <b>{scheduledAt?.format('DD/MM/YYYY HH:mm')}</b></p>
-          <p>Thời gian tưới: <b>{durationMinutes} phút</b></p>
+          <p>
+            Cánh đồng: <b>{fieldName || fieldId}</b>
+          </p>
+          <p>
+            Thời điểm: <b>{scheduledAt?.format('DD/MM/YYYY HH:mm')}</b>
+          </p>
+          <p>
+            Thời gian tưới: <b>{durationMinutes} phút</b>
+          </p>
         </div>
       ),
       okText: 'Đặt lịch',
@@ -100,16 +128,18 @@ const ManualIrrigationTab = ({ fieldId, fieldName, fieldMode = 'OPERATION' }) =>
   };
 
   const showConfirmInstant = () => {
-    confirm({
+    modal.confirm({
       title: 'Tưới ngay?',
       icon: <ExclamationCircleOutlined />,
       content: (
         <div>
-          <p>Cánh đồng: <b>{fieldName || fieldId}</b></p>
-          <p>Thời gian tưới: <b>{durationMinutes} phút</b></p>
-          <p style={{ color: '#faad14' }}>
-            <i>Lệnh sẽ được edge computer thực thi ngay khi phát hiện (thường &lt; 1 phút).</i>
+          <p>
+            Cánh đồng: <b>{fieldName || fieldId}</b>
           </p>
+          <p>
+            Thời gian tưới: <b>{durationMinutes} phút</b>
+          </p>
+          <p>{isSimulation ? 'Lệnh này chỉ được mô phỏng.' : 'Van bơm sẽ hoạt động khi thiết bị nhận lệnh.'}</p>
         </div>
       ),
       okText: 'Kích hoạt',
@@ -133,21 +163,21 @@ const ManualIrrigationTab = ({ fieldId, fieldName, fieldMode = 'OPERATION' }) =>
     {
       title: 'Thời điểm',
       dataIndex: 'scheduledTime',
-      render: (v) => v ? dayjs(v).format('DD/MM/YYYY HH:mm') : '—',
+      render: (v) => (v ? dayjs(v).format('DD/MM/YYYY HH:mm') : '—'),
       sorter: (a, b) => new Date(a.scheduledTime) - new Date(b.scheduledTime),
       defaultSortOrder: 'ascend',
     },
     {
       title: 'Thời lượng',
       dataIndex: 'durationSeconds',
-      render: (v) => v ? `${Math.round(v / 60)} phút` : '—',
-      width: 110,
+      render: (v) => (v ? `${Math.round(v / 60)} phút` : '—'),
+      width: 76,
     },
     {
       title: 'Lượng (mm)',
       dataIndex: 'amount',
       render: (v) => (v != null ? Number(v).toFixed(2) : '—'),
-      width: 130,
+      width: 80,
     },
     {
       title: 'Trạng thái',
@@ -155,54 +185,65 @@ const ManualIrrigationTab = ({ fieldId, fieldName, fieldMode = 'OPERATION' }) =>
       render: (s, row) => {
         const meta = STATUS_META[s] || { color: 'default', label: s || '—' };
         const tip = [];
-        if (row.sentAt)     tip.push(`Gửi edge: ${dayjs(row.sentAt).format('DD/MM HH:mm:ss')}`);
-        if (row.startedAt)  tip.push(`Bắt đầu: ${dayjs(row.startedAt).format('DD/MM HH:mm:ss')}`);
+        if (row.sentAt) tip.push(`Gửi edge: ${dayjs(row.sentAt).format('DD/MM HH:mm:ss')}`);
+        if (row.startedAt) tip.push(`Bắt đầu: ${dayjs(row.startedAt).format('DD/MM HH:mm:ss')}`);
         if (row.finishedAt) tip.push(`Kết thúc: ${dayjs(row.finishedAt).format('DD/MM HH:mm:ss')}`);
         if (row.errorMessage) tip.push(`Lỗi: ${row.errorMessage}`);
         const tag = <Tag color={meta.color}>{meta.label}</Tag>;
         return tip.length ? <Tooltip title={tip.join(' • ')}>{tag}</Tooltip> : tag;
       },
-      width: 140,
+      width: 96,
     },
     {
       title: 'Người tạo',
       dataIndex: 'userName',
-      width: 140,
+      width: 96,
     },
     {
       title: '',
       key: 'actions',
-      width: 110,
-      render: (_, row) => row.status === 'PENDING' ? (
-        <Popconfirm
-          title="Hủy lịch này?"
-          okText="Hủy lịch"
-          cancelText="Không"
-          onConfirm={() => cancelSchedule(row.id)}
-        >
-          <Button danger size="small">Hủy</Button>
-        </Popconfirm>
-      ) : null,
+      width: 76,
+      render: (_, row) =>
+        row.status === 'PENDING' ? (
+          <Popconfirm
+            title="Hủy lịch này?"
+            okText="Hủy lịch"
+            cancelText="Không"
+            onConfirm={() => cancelSchedule(row.id)}
+          >
+            <Button danger size="small">
+              Hủy
+            </Button>
+          </Popconfirm>
+        ) : null,
     },
   ];
 
   return (
-    <div style={{ padding: '20px 0' }}>
-      <Row gutter={[24, 24]}>
-        <Col xs={24} md={10}>
-          <Card title={<span><ClockCircleOutlined /> Đặt lịch tưới</span>}>
-            {isSimulation && (
-              <Alert
-                type="info"
-                showIcon
-                style={{ marginBottom: 16 }}
-                message="Cánh đồng đang ở chế độ Mô phỏng"
-                description="Lệnh tưới sẽ được lưu và mô phỏng vòng đời (chờ → đang tưới → hoàn tất) nhưng không gửi xuống edge. Đổi sang chế độ Thực thi nếu muốn điều khiển van bơm thật."
-              />
-            )}
-            <Form layout="vertical">
-              <Form.Item label="Thời điểm tưới">
+    <>
+      {dialog}
+      <div className="schedule-grid">
+        <Card
+          title={
+            <span>
+              <ClockCircleOutlined /> Đặt lịch tưới
+            </span>
+          }
+        >
+          {isSimulation && (
+            <Alert
+              type="info"
+              showIcon
+              style={{ marginBottom: 16 }}
+              title="Chế độ mô phỏng"
+              description="Hệ thống lưu lịch và mô phỏng quá trình tưới. Van bơm thật không hoạt động."
+            />
+          )}
+          <Form layout="vertical">
+            <Form.Item label="Thời điểm tưới" htmlFor="scheduled-at">
+              {sm ? (
                 <DatePicker
+                  id="scheduled-at"
                   showTime={{ format: 'HH:mm' }}
                   format="DD/MM/YYYY HH:mm"
                   value={scheduledAt}
@@ -210,70 +251,73 @@ const ManualIrrigationTab = ({ fieldId, fieldName, fieldMode = 'OPERATION' }) =>
                   style={{ width: '100%' }}
                   disabledDate={(d) => d && d.isBefore(dayjs().startOf('day'))}
                 />
-              </Form.Item>
-              <Form.Item label="Thời gian tưới (phút)">
-                <InputNumber
-                  min={1}
-                  value={durationMinutes}
-                  onChange={setDurationMinutes}
-                  style={{ width: '100%' }}
+              ) : (
+                <Input
+                  id="scheduled-at"
+                  type="datetime-local"
+                  min={dayjs().startOf('day').format('YYYY-MM-DDTHH:mm')}
+                  value={scheduledAt?.format('YYYY-MM-DDTHH:mm') || ''}
+                  onChange={(event) => setScheduledAt(event.target.value ? dayjs(event.target.value) : null)}
                 />
-              </Form.Item>
+              )}
+            </Form.Item>
+            <Form.Item label="Thời gian tưới (phút)" htmlFor="duration">
+              <InputNumber
+                id="duration"
+                min={1}
+                value={durationMinutes}
+                onChange={setDurationMinutes}
+                style={{ width: '100%' }}
+              />
+            </Form.Item>
 
-              <Divider />
+            <Divider />
 
-              <Space direction="vertical" style={{ width: '100%' }}>
-                <Button
-                  type="primary"
-                  icon={<PlayCircleOutlined />}
-                  size="large"
-                  onClick={showConfirmSchedule}
-                  loading={submitting}
-                  block
-                >
-                  Đặt lịch
-                </Button>
-                <Button
-                  icon={<ThunderboltOutlined />}
-                  size="large"
-                  onClick={showConfirmInstant}
-                  loading={submitting}
-                  block
-                >
-                  Tưới ngay
-                </Button>
-              </Space>
-            </Form>
-          </Card>
-        </Col>
-
-        <Col xs={24} md={14}>
-          <Card
-            title="Danh sách lịch tưới"
-            extra={
+            <Space orientation="vertical" style={{ width: '100%' }}>
               <Button
-                size="small"
-                icon={<ReloadOutlined />}
-                onClick={loadSchedules}
-                loading={loading}
+                type="primary"
+                icon={<PlayCircleOutlined />}
+                size="large"
+                onClick={showConfirmSchedule}
+                loading={submitting}
+                block
               >
-                Làm mới
+                Đặt lịch
               </Button>
-            }
-          >
-            <Table
-              rowKey="id"
-              size="small"
-              columns={columns}
-              dataSource={schedules}
-              loading={loading}
-              locale={{ emptyText: <Empty description="Chưa có lịch tưới nào" /> }}
-              pagination={{ pageSize: 8 }}
-            />
-          </Card>
-        </Col>
-      </Row>
-    </div>
+              <Button
+                icon={<ThunderboltOutlined />}
+                size="large"
+                onClick={showConfirmInstant}
+                loading={submitting}
+                block
+              >
+                Tưới ngay
+              </Button>
+            </Space>
+          </Form>
+        </Card>
+
+        <Card
+          title="Danh sách lịch tưới"
+          extra={
+            <Button size="small" icon={<ReloadOutlined />} onClick={loadSchedules} loading={loading}>
+              Làm mới
+            </Button>
+          }
+        >
+          <Table
+            rowKey="id"
+            size="small"
+            columns={columns}
+            dataSource={schedules}
+            loading={loading}
+            locale={{ emptyText: <Empty description="Chưa có lịch tưới nào" /> }}
+            scroll={{ x: 570 }}
+            pagination={{ pageSize: 8, hideOnSinglePage: true, showSizeChanger: false }}
+          />
+        </Card>
+      </div>
+    </>
   );
 };
 

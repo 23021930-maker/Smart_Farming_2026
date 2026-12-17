@@ -1,15 +1,15 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import {
-  Table, Button, Space, Typography, Popconfirm, message, Card, Tag, Drawer, List, Empty,
-} from 'antd';
-import {
-  PlusOutlined, EditOutlined, DeleteOutlined, ApartmentOutlined, CloudOutlined,
-} from '@ant-design/icons';
+import { Button, Space, Typography, Popconfirm, message, Card, Tag, Drawer, List, Empty } from 'antd';
+import { PlusOutlined, EditOutlined, DeleteOutlined, CloudOutlined } from '@ant-design/icons';
 import groupService from '../../services/groupService';
 import fieldService from '../../services/fieldService';
 import FieldGroupModal from './components/FieldGroupModal';
 
-const { Title, Text } = Typography;
+import RecordTable from '../../components/RecordTable';
+import ListSearch from '../../components/ListSearch';
+import { matches } from '../../components/search';
+
+const { Text } = Typography;
 
 // Mirror of FieldGroupService.GROUP_SENSOR_IDS
 const SENSOR_LABEL = {
@@ -25,6 +25,8 @@ const FieldGroupList = () => {
   const isAdmin = userData?.isAdmin === true;
   const userId = userData?.id || userData?._id || userData?.userId || '';
 
+  const [query, setQuery] = useState('');
+  const [page, setPage] = useState(1);
   const [groups, setGroups] = useState([]);
   const [fields, setFields] = useState([]);
   const [loading, setLoading] = useState(false);
@@ -49,10 +51,7 @@ const FieldGroupList = () => {
   const fetchAll = async () => {
     setLoading(true);
     try {
-      const [gRes, fRes] = await Promise.all([
-        groupService.get(''),
-        fieldService.get('/field'),
-      ]);
+      const [gRes, fRes] = await Promise.all([groupService.get(''), fieldService.get('/field')]);
       setGroups(gRes.data || []);
       setFields(fRes.data || []);
     } catch (err) {
@@ -132,11 +131,10 @@ const FieldGroupList = () => {
       render: (text) => <strong>{text}</strong>,
     },
     {
-      title: 'Số cánh đồng',
+      title: 'Số lượng',
       key: 'fieldCount',
-      render: (_, record) => (
-        <Tag color="blue">{(fieldsByGroup.get(record.id) || []).length}</Tag>
-      ),
+      width: 122,
+      render: (_, record) => <Tag color="blue">{(fieldsByGroup.get(record.id) || []).length}</Tag>,
     },
     {
       title: 'Cánh đồng thuộc nhóm',
@@ -158,11 +156,13 @@ const FieldGroupList = () => {
       title: 'Ngày tạo',
       dataIndex: 'createdAt',
       key: 'createdAt',
+      width: 114,
       render: (text) => (text ? new Date(text).toLocaleDateString('vi-VN') : '—'),
     },
     {
       title: 'Hành động',
       key: 'action',
+      width: isAdmin ? 294 : 144,
       align: 'center',
       render: (_, record) => (
         <Space size="small" wrap>
@@ -183,7 +183,9 @@ const FieldGroupList = () => {
               cancelText="Hủy"
               okButtonProps={{ danger: true }}
             >
-              <Button danger icon={<DeleteOutlined />}>Xóa</Button>
+              <Button danger icon={<DeleteOutlined />}>
+                Xóa
+              </Button>
             </Popconfirm>
           )}
         </Space>
@@ -191,38 +193,42 @@ const FieldGroupList = () => {
     },
   ];
 
+  const visible = groups.filter((group) => matches(query, group.name));
   return (
-    <div style={{ padding: '16px' }}>
-      <Card>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16, flexWrap: 'wrap', gap: 8 }}>
-          <Title level={3} style={{ margin: 0 }}>
-            <ApartmentOutlined style={{ marginRight: 8 }} />
-            Nhóm cánh đồng
-          </Title>
-          {isAdmin && (
-            <Button type="primary" icon={<PlusOutlined />} onClick={handleAdd}>
-              Thêm nhóm
-            </Button>
-          )}
+    <>
+      <div className="toolbar">
+        <h1>Nhóm cánh đồng</h1>
+        {isAdmin && (
+          <Button type="primary" icon={<PlusOutlined />} onClick={handleAdd}>
+            Thêm nhóm
+          </Button>
+        )}
+      </div>
+      <Card className="management">
+        <div className="toolbar">
+          <ListSearch
+            label="Tìm theo tên nhóm"
+            value={query}
+            onChange={(value) => {
+              setQuery(value);
+              setPage(1);
+            }}
+          />
+          <Text type="secondary">Các cánh đồng cùng nhóm dùng chung một trạm thời tiết.</Text>
         </div>
-
-        <Text type="secondary">
-          Mỗi nhóm sở hữu 1 trạm thời tiết với 5 cảm biến chung (nhiệt độ, độ ẩm không khí, mưa, bức xạ, gió).
-          Các cánh đồng trong cùng nhóm dùng chung dữ liệu thời tiết này.
-        </Text>
-
-        <Table
-          style={{ marginTop: 16 }}
+        <RecordTable
           columns={columns}
-          dataSource={groups}
-          rowKey="id"
+          dataSource={visible}
           loading={loading}
-          scroll={{ x: 'max-content' }}
-          pagination={{ pageSize: 10, position: ['bottomCenter'] }}
+          pagination={{
+            current: Math.min(page, Math.ceil(visible.length / 10) || 1),
+            pageSize: 10,
+            onChange: setPage,
+          }}
         />
       </Card>
-
       <FieldGroupModal
+        saving={loading}
         open={modalOpen}
         onCancel={() => setModalOpen(false)}
         onSubmit={handleSubmit}
@@ -233,7 +239,7 @@ const FieldGroupList = () => {
         title={drawerGroup ? `Cảm biến của nhóm: ${drawerGroup.name}` : 'Cảm biến của nhóm'}
         open={drawerOpen}
         onClose={() => setDrawerOpen(false)}
-        width={420}
+        size={420}
       >
         {drawerLoading ? (
           <Text>Đang tải...</Text>
@@ -253,7 +259,7 @@ const FieldGroupList = () => {
           />
         )}
       </Drawer>
-    </div>
+    </>
   );
 };
 

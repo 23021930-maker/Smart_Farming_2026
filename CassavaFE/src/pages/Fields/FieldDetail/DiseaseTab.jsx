@@ -22,8 +22,9 @@ const DiseaseTab = () => {
 
   return (
     <div style={{ padding: '16px 0' }}>
-      <Title level={4}>Chẩn đoán & Tình trạng bệnh</Title>
-      <Card bordered={false} style={{ background: '#fafafa' }}>
+      <Title level={4}>Tình trạng bệnh</Title>
+      <p>Dữ liệu minh họa. Chưa có kết quả chẩn đoán từ cánh đồng này.</p>
+      <Card variant="borderless" style={{ background: '#fafafa' }}>
         <List
           itemLayout="horizontal"
           dataSource={diseaseData}

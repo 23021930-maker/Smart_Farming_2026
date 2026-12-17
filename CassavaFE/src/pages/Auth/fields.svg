@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="520" viewBox="0 0 800 520" preserveAspectRatio="none">
+  <defs>
+    <linearGradient id="land" x2="0" y2="1">
+      <stop stop-color="#aacd76"/><stop offset="1" stop-color="#308060"/>
+    </linearGradient>
+    <g id="tree">
+      <path d="M-2 0v-36h4V0" fill="#224f40"/><ellipse cy="-39" rx="11" ry="34" fill="#1a5743"/>
+      <path d="M0-73Q14-52 3-8C16-10 16-67 0-73" fill="#659959"/>
+    </g>
+  </defs>
+  <circle cx="587" cy="150" r="105" fill="#fae5a1" opacity=".11"/>
+  <circle cx="587" cy="150" r="78" fill="#ffe3a0"/>
+  <path d="M0 140Q144 91 265 171T530 185T800 100V520H0" fill="#79aa89"/>
+  <path d="M0 125Q95 137 222 206T553 215T800 160V520H0" fill="#529577"/>
+  <path d="M0 240Q160 156 384 255Q685 369 800 235V520H0" fill="#276c55"/>
+  <path d="M0 325Q195 191 535 243L800 300V520H0" fill="url(#land)"/>
+  <path d="M0 372Q100 300 360 239Q116 316 12 418ZM43 440Q220 300 385 244Q192 339 110 460ZM165 480Q282 324 420 247Q307 346 250 492ZM310 520Q351 343 452 248Q381 359 387 520" fill="#61974c"/>
+  <path d="M0 246Q118 237 253 334T600 520H0" fill="#124f40"/>
+  <path d="M0 283Q103 278 234 361T478 520H301Q141 342 0 344" fill="#308261"/>
+  <path d="M0 389Q116 391 240 520H0" fill="#21654d"/>
+  <path d="M800 248Q566 251 179 520H800" fill="#0f4035"/>
+  <path d="M800 266Q532 315 217 520H315Q565 341 800 300ZM800 323Q600 373 381 520H492Q587 423 800 378ZM800 412Q666 445 593 520H735Q748 490 800 479" fill="#23684d"/>
+  <path d="M800 267Q530 317 224 520M800 324Q603 374 385 520M800 413Q670 448 598 520" fill="none" stroke="#7fae62" stroke-width="4"/>
+  <use href="#tree" x="162" y="270"/><use href="#tree" x="187" y="262"/>
+  <use href="#tree" x="660" y="274"/><use href="#tree" x="690" y="269"/>
+  <g transform="translate(300 235)" fill="#163e36">
+    <path d="M-3 0v-120h6V0M-24-86h48v4h-48"/>
+    <rect x="-11" y="-59" width="22" height="26" rx="3" fill="#f7ecca"/>
+    <circle cy="-123" r="6" fill="#fbf2d7"/>
+    <path d="M-15-138q-16 15 0 30m30 0q16-15 0-30m-41-11q-26 26 0 52m52 0q26-26 0-52" fill="none" stroke="#fbf2d7" stroke-width="4" stroke-linecap="round"/>
+  </g>
+</svg>

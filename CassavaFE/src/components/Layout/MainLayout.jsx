@@ -1,5 +1,5 @@
-import React, { useState, useEffect } from 'react';
-import { Layout, Menu, theme, Typography, Button, Dropdown, Space, Avatar, Drawer } from 'antd';
+import { useEffect, useState } from 'react';
+import { Layout, Menu, Button, Dropdown, Avatar, Drawer, Modal, Descriptions, Grid } from 'antd';
 import {
   AppstoreOutlined,
   ApartmentOutlined,
@@ -8,220 +8,150 @@ import {
   LogoutOutlined,
   MenuFoldOutlined,
   MenuUnfoldOutlined,
-  UserOutlined, // Thêm icon này
-  DownOutlined  // Thêm icon này
+  UserOutlined,
+  TeamOutlined,
+  DownOutlined,
+  CloseOutlined,
 } from '@ant-design/icons';
-import { useNavigate, Outlet, useLocation, Navigate } from 'react-router-dom';
+import { useNavigate, Outlet, useLocation, Navigate, Link } from 'react-router-dom';
 import logoUet from '../../assets/images/logo-uet.png';
 
 const { Header, Sider, Content } = Layout;
-const { Title } = Typography;
-const MainLayout = () => {
-  const [collapsed, setCollapsed] = useState(false);
-  const [isMobile, setIsMobile] = useState(window.innerWidth < 768);
-  const [drawerOpen, setDrawerOpen] = useState(false);
-
-  useEffect(() => {
-    const handleResize = () => {
-      const mobile = window.innerWidth < 768;
-      setIsMobile(mobile);
-      if (!mobile) setDrawerOpen(false);
-    };
-    window.addEventListener('resize', handleResize);
-    return () => window.removeEventListener('resize', handleResize);
-  }, []);
-// 1. Lấy thông tin user từ localStorage để kiểm tra quyền
-  const userData = JSON.parse(localStorage.getItem("user") || 'null');
-  // Guard: chưa đăng nhập (hoặc đã xoá session) → đẩy về /login
-  if (!userData || !userData.accessToken) {
-    return <Navigate to="/login" replace />;
-  }
-  const isAdmin = userData?.isAdmin == true; //// Kiểm tra trường admin trong Token/User
-  //const isAdmin = true;
-
-// 1. Giả lập dữ liệu User để test (Nếu chưa có trong localStorage)
-  // Cậu có thể mở F12 -> Application -> Local Storage để xem/thêm dữ liệu này
- // const userData = JSON.parse(localStorage.getItem("user")) || { username: "Kiên Admin", admin: true };
- // const isAdmin = userData?.admin === true;  
-  const navigate = useNavigate();
-  const location = useLocation();
-  // thêm mới
-  const userMenuItems = [
-  {
-    key: 'profile',
-    label: 'Thông tin cá nhân',
-    icon: <UserOutlined />,
-    onClick: () => navigate('/profile'), // Điều hướng tới trang cá nhân
-  },
-  {
-    type: 'divider', // Dấu gạch ngang phân cách
-  },
-  {
-    key: 'logout',
-    label: 'Đăng xuất',
-    icon: <LogoutOutlined />,
-    danger: true, // Chữ màu đỏ cho nổi bật
-    onClick: () => {
-      localStorage.removeItem("user"); // Xóa data khi đăng xuất
-      navigate('/login');
-    },
-  },
+const sections = [
+  { key: '/fields', icon: <AppstoreOutlined />, label: 'Quản lý cánh đồng' },
+  { key: '/field-groups', icon: <ApartmentOutlined />, label: 'Nhóm cánh đồng' },
+  { key: '/weather', icon: <CloudOutlined />, label: 'Dữ liệu thời tiết' },
+  { key: '/predictions', icon: <LineChartOutlined />, label: 'Xem dữ liệu dự đoán' },
+  { key: '/users', icon: <TeamOutlined />, label: 'Danh sách người dùng', admin: true },
 ];
 
-  const {
-    token: { colorBgContainer, borderRadiusLG },
-  } = theme.useToken();
+export default function MainLayout() {
+  const [collapsed, setCollapsed] = useState(false);
+  const [drawerOpen, setDrawerOpen] = useState(false);
+  const [profile, setProfile] = useState(false);
+  const { lg } = Grid.useBreakpoint();
+  const navigate = useNavigate();
+  const { pathname, search } = useLocation();
+  const user = JSON.parse(localStorage.getItem('user') || 'null');
+  const section = new URLSearchParams(search).has('fieldId') ? '/fields' : '/' + pathname.split('/')[1];
+  const current = sections.find((item) => item.key === section);
+  useEffect(() => {
+    document.title = (current?.label ?? 'Trang chủ') + ' · Smart Farming';
+    window.scrollTo(0, 0);
+  }, [current, pathname]);
 
-  // Cấu hình các mục trong Menu (Sidebar)
-  const menuItems = [
-    {
-      key: '/fields',
-      icon: <AppstoreOutlined />,
-      label: 'Quản lý cánh đồng',
-    },
-    {
-      key: '/field-groups',
-      icon: <ApartmentOutlined />,
-      label: 'Nhóm cánh đồng',
-    },
-    {
-      key: '/weather',
-      icon: <CloudOutlined />,
-     label: 'Dữ liệu thời tiết',
-   },
-   {
-      key: '/predictions',
-      icon: <LineChartOutlined />,
-      label: 'Xem dữ liệu dự đoán',
-    },
-   isAdmin ? {
-      key: '/users',
-      icon: <AppstoreOutlined />,
-      label: 'Danh sách người dùng',
-    } : null
+  if (!user?.accessToken) return <Navigate to="/login" replace />;
+  if (current?.admin && !user.isAdmin) return <Navigate to="/fields" replace />;
+  const role = user.isAdmin ? 'Quản trị viên' : 'Người xem';
+  const username = user.username || user.userName || user.email || 'Người dùng';
 
-  ];
-
-  const handleMenuClick = ({ key }) => {
-    navigate(key);
-  };
-
-  const handleLogout = () => {
-    // TODO: Xóa token đăng nhập ở local storage nếu có
-    navigate('/login');
-  };
-
-  const siderContent = (
-    <>
-      <div style={{
-        height: 88,
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: collapsed && !isMobile ? 'center' : 'flex-start',
-        padding: collapsed && !isMobile ? '0' : '0 14px',
-        borderBottom: '1px solid rgba(255,255,255,0.08)',
-        transition: 'all 0.2s',
-        overflow: 'hidden'
-      }}>
-        <img
-          src={logoUet}
-          alt="logo"
-          style={{
-            width: collapsed && !isMobile ? 52 : 60,
-            height: collapsed && !isMobile ? 52 : 60,
-            marginRight: collapsed && !isMobile ? 0 : 10,
-            objectFit: 'cover',
-            clipPath: 'circle(50%)',
-            flexShrink: 0,
-            transition: 'all 0.2s'
-          }}
-        />
-        {(!collapsed || isMobile) && (
-          <span
-            style={{
-              color: 'white',
-              fontSize: 17,
-              fontWeight: 600,
-              letterSpacing: 0.3,
-              whiteSpace: 'nowrap',
-              lineHeight: 1.2,
-            }}
-          >
-            SMART FARMING
-          </span>
+  const sidebar = (
+    <nav aria-label="Điều hướng chính">
+      <div className="brand">
+        <img src={logoUet} alt="UET" />
+        {(!lg || !collapsed) && <span>Smart Farming</span>}
+        {!lg && (
+          <Button
+            type="text"
+            aria-label="Đóng menu"
+            icon={<CloseOutlined />}
+            onClick={() => setDrawerOpen(false)}
+          />
         )}
       </div>
       <Menu
         theme="dark"
         mode="inline"
-        selectedKeys={[location.pathname]}
-        onClick={(info) => {
-          handleMenuClick(info);
-          if (isMobile) setDrawerOpen(false);
+        inlineIndent={16}
+        selectedKeys={[section]}
+        items={sections
+          .filter((item) => !item.admin || user.isAdmin)
+          .map(({ key, icon, label }) => ({ key, icon, label }))}
+        onClick={({ key }) => {
+          setDrawerOpen(false);
+          navigate(key);
         }}
-        items={menuItems}
       />
-    </>
+    </nav>
   );
-
   return (
-    <Layout style={{ minHeight: '100vh' }}>
-      {isMobile ? (
+    <Layout className="workspace">
+      {lg ? (
+        <Sider className="sidebar" width={250} collapsedWidth={76} collapsed={collapsed}>
+          {sidebar}
+        </Sider>
+      ) : (
         <Drawer
           placement="left"
           open={drawerOpen}
           onClose={() => setDrawerOpen(false)}
-          width={250}
-          styles={{ body: { padding: 0, background: '#001529' } }}
+          size={276}
+          styles={{ body: { padding: 0, background: '#103d36' } }}
           closable={false}
         >
-          {siderContent}
+          {sidebar}
         </Drawer>
-      ) : (
-        <Sider trigger={null} collapsible collapsed={collapsed} theme="dark" width={250}>
-          {siderContent}
-        </Sider>
       )}
-
       <Layout>
-        <Header style={{ height: 88, lineHeight: '88px', padding: 0, background: colorBgContainer, display: 'flex', justifyContent: 'space-between', alignItems: 'center', paddingRight: 16, boxShadow: '0 1px 4px rgba(0,0,0,0.06)' }}>
+        <Header className="topbar">
           <Button
             type="text"
-            icon={isMobile || collapsed ? <MenuUnfoldOutlined /> : <MenuFoldOutlined />}
-            onClick={() => isMobile ? setDrawerOpen(true) : setCollapsed(!collapsed)}
-            style={{ fontSize: '18px', width: 64, height: 88 }}
+            aria-label={lg && !collapsed ? 'Thu gọn menu' : 'Mở menu'}
+            aria-expanded={lg ? !collapsed : drawerOpen}
+            icon={lg && !collapsed ? <MenuFoldOutlined /> : <MenuUnfoldOutlined />}
+            onClick={() => (lg ? setCollapsed(!collapsed) : setDrawerOpen(true))}
           />
-
-          <Dropdown menu={{ items: userMenuItems }} trigger={['click']}>
-            <div style={{ cursor: 'pointer', display: 'flex', alignItems: 'center' }}>
-              <Space>
-                <Avatar icon={<UserOutlined />} style={{ backgroundColor: '#1677ff' }} />
-                {!isMobile && (
-                  <span style={{ fontWeight: '500', fontSize: '14px' }}>
-                    {userData?.username || 'Người dùng'}
-                  </span>
-                )}
-                <DownOutlined style={{ fontSize: '10px', color: '#8c8c8c' }} />
-              </Space>
-            </div>
+          <Link className="section-link" to={section}>
+            {current?.label}
+          </Link>
+          <Dropdown
+            trigger={['click']}
+            menu={{
+              items: [
+                {
+                  key: 'profile',
+                  label: 'Thông tin cá nhân',
+                  icon: <UserOutlined />,
+                  onClick: () => setProfile(true),
+                },
+                { type: 'divider' },
+                {
+                  key: 'logout',
+                  label: 'Đăng xuất',
+                  icon: <LogoutOutlined />,
+                  danger: true,
+                  onClick: () => {
+                    localStorage.removeItem('user');
+                    navigate('/login', { replace: true });
+                  },
+                },
+              ],
+            }}
+          >
+            <button className="account" aria-label="Menu tài khoản">
+              <Avatar style={{ background: '#d6f2e4', color: '#12654e' }}>{username[0].toUpperCase()}</Avatar>
+              <span className="account-name">
+                {username}
+                <small>{role}</small>
+              </span>
+              <DownOutlined />
+            </button>
           </Dropdown>
         </Header>
-
-        <Content
-          style={{
-            margin: isMobile ? '12px 8px' : '24px 16px',
-            padding: isMobile ? 12 : 24,
-            minHeight: 280,
-            background: colorBgContainer,
-            borderRadius: borderRadiusLG,
-            overflow: 'auto'
-          }}
-        >
+        <Content className="page">
           <Outlet />
         </Content>
       </Layout>
+      <Modal title="Thông tin cá nhân" open={profile} onCancel={() => setProfile(false)} footer={null}>
+        <Descriptions
+          column={1}
+          items={[
+            { key: 'name', label: 'Tài khoản', children: username },
+            ...(user.email ? [{ key: 'email', label: 'Email', children: user.email }] : []),
+            { key: 'role', label: 'Vai trò', children: role },
+          ]}
+        />
+      </Modal>
     </Layout>
   );
-};
-
-export default MainLayout;
+}

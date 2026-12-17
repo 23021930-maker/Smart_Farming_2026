@@ -45,6 +45,7 @@ const HistoryTab = ({ fieldId = 'fieldTest' }) => {
     let cancelled = false;
     const fetchHistory = async () => {
       setLoading(true);
+      setDataSource([]);
       try {
         const params = { fieldId };
         if (selectedCrop) params.cropStartTime = selectedCrop;
@@ -84,7 +85,7 @@ const HistoryTab = ({ fieldId = 'fieldTest' }) => {
       render: (val) => (val ? val.toFixed(2) : '0'),
     },
     {
-      title: 'Thời gian tưới (Phút)',
+      title: 'Thời lượng (phút)',
       dataIndex: 'duration',
       key: 'duration',
       render: (val) => (val ? val.toFixed(1) : '0'),
@@ -101,7 +102,7 @@ const HistoryTab = ({ fieldId = 'fieldTest' }) => {
         <Space size={8} wrap>
           <Text strong>Mùa vụ:</Text>
           <Select
-            style={{ minWidth: 260 }}
+            style={{ width: 276 }}
             value={selectedCrop}
             onChange={setSelectedCrop}
             options={seasons.map((s) => ({
@@ -132,13 +133,14 @@ const HistoryTab = ({ fieldId = 'fieldTest' }) => {
         </Space>
       )}
       <Table
+        scroll={{ x: 540 }}
         columns={columns}
         dataSource={dataSource}
         rowKey="id"
         loading={loading}
         pagination={{
           pageSize: 5,
-          placement: 'bottomCenter',
+          placement: ['bottomCenter'],
           showLessItems: true,
           showSizeChanger: false,
           hideOnSinglePage: true,

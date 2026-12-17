@@ -1,0 +1,31 @@
+.auth-page { display: grid; grid-template-columns: 49% 1fr; min-height: 100dvh; background: white; }
+.auth-landscape {
+  display: flex; flex-direction: column; align-items: flex-start; color: white;
+  padding: clamp(32px, 5vw, 88px);
+  background: url('./fields.svg') bottom center / 100% auto no-repeat,
+              linear-gradient(155deg, #103d36 12%, #226254 55%, #99c391);
+}
+.auth-landscape .brand { padding: 0; border: 0; font-size: 22px; }
+.auth-caption { margin-top: 8vh; font-size: clamp(28px, 3.45vw, 60px); line-height: 1.24; font-weight: 600; letter-spacing: -.04em; }
+.auth-panel { display: grid; place-items: center; padding: 42px 24px; }
+.auth-panel .ant-form { width: min(100%, 390px); }
+.auth-panel h1 { margin: 0 0 28px; font-size: 32px; letter-spacing: -1px; }
+.auth-panel .ant-alert { margin-bottom: 20px; }
+.auth-panel .ant-form-item-label label { font-weight: 500; }
+.auth-panel .ant-input-prefix { color: #608178; margin-inline-end: 10px; }
+.auth-panel .ant-btn { margin-top: 6px; }
+.auth-panel p { margin: 22px 0 0; text-align: center; color: #546d67; }
+.auth-panel a { font-weight: 600; }
+@media (max-width: 760px) {
+  .auth-page { display: block; }
+  .auth-landscape { padding: 18px 24px 60px; background-size: 100% 84px, cover; }
+  .auth-caption { display: none; }
+  .auth-panel { padding: 28px 22px 40px; }
+  .auth-panel h1 { font-size: 26px; margin-bottom: 18px; }
+}
+@media (min-width: 761px) and (min-aspect-ratio: 17/10) {
+  .auth-landscape { background-size: 100% 56%, cover; padding-block: 28px; }
+  .auth-caption { margin-top: 3vh; font-size: 5vh; }
+}
+.auth-panel .ant-form-item { margin-bottom: 18px; }
+.auth-panel .ant-form-item-label > label { height: auto; }

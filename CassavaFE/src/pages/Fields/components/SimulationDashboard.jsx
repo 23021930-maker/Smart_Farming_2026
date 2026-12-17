@@ -6,10 +6,22 @@ import api from '../../../services/api';
 import fieldService from '../../../services/fieldService';
 import YieldTab from '../FieldDetail/YieldTab';
 
-
 const { Title, Text } = Typography;
 
-const MONTH_MAP = { Jan: 0, Feb: 1, Mar: 2, Apr: 3, May: 4, Jun: 5, Jul: 6, Aug: 7, Sep: 8, Oct: 9, Nov: 10, Dec: 11 };
+const MONTH_MAP = {
+  Jan: 0,
+  Feb: 1,
+  Mar: 2,
+  Apr: 3,
+  May: 4,
+  Jun: 5,
+  Jul: 6,
+  Aug: 7,
+  Sep: 8,
+  Oct: 9,
+  Nov: 10,
+  Dec: 11,
+};
 
 // Parse ngày dạng "Thu Mar 16 00:00:00 ICT 2023" (java.util.Date.toString)
 const parseJavaDateString = (s) => {
@@ -33,16 +45,7 @@ const formatSeasonLabel = (s) => {
   return `${start} → ${end}`;
 };
 // Lưu blob thành file tải về
-// const downloadBlob = (blob, filename) => {
-//   const url = window.URL.createObjectURL(blob);
-//   const a = document.createElement('a');
-//   a.href = url;
-//   a.download = filename;
-//   document.body.appendChild(a);
-//   a.click();
-//   a.remove();
-//   window.URL.revokeObjectURL(url);
-// };
+
 const downloadBlob = (blob, filename) => {
   const url = window.URL.createObjectURL(blob);
   const a = document.createElement('a');
@@ -54,9 +57,7 @@ const downloadBlob = (blob, filename) => {
   window.URL.revokeObjectURL(url);
 };
 
-
-
- const base64ToBlob = (b64) => {
+const base64ToBlob = (b64) => {
   const bin = atob(b64);
   const bytes = new Uint8Array(bin.length);
   for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
@@ -119,7 +120,7 @@ const getBlobErrorMessage = async (err) => {
   return err.message;
 };
 
-const SimulationDashboard = ({ fieldId, fieldName }) => {
+const SimulationDashboard = ({ fieldId }) => {
   const [chartData, setChartData] = useState([]);
   const [loading, setLoading] = useState(false);
   const [simulating, setSimulating] = useState(false);
@@ -152,7 +153,9 @@ const SimulationDashboard = ({ fieldId, fieldName }) => {
       // loadSeasons đã setSelectedCrop nên không cần làm gì thêm ở đây
       void list;
     })();
-    return () => { cancelled = true; };
+    return () => {
+      cancelled = true;
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [fieldId]);
 
@@ -178,211 +181,94 @@ const SimulationDashboard = ({ fieldId, fieldName }) => {
 
   const [importedFile, setImportedFile] = useState(null); // { name, blob } khi đang xem kết quả từ Excel
   const [importing, setImporting] = useState(false);
-  //const [exporting, setExporting] = useState(false);
-const [exporting, setExporting] = useState(false);
 
-const handleExportExcel = async () => {
-  if (!fieldId) return;
+  const [exporting, setExporting] = useState(false);
 
-  // Đang xem kết quả mô phỏng từ file Excel: tải lại đúng bản đó, không gọi server
-  if (importedFile) {
-    downloadBlob(importedFile.blob, importedFile.name);
-    return;
-  }
+  const handleExportExcel = async () => {
+    if (!fieldId) return;
 
-  // Đang xem dữ liệu đã lưu: gọi API export
-  setExporting(true);
-  try {
-    const params = { fieldId };
-    if (selectedCrop) params.cropStartTime = selectedCrop;
+    // Đang xem kết quả mô phỏng từ file Excel: tải lại đúng bản đó, không gọi server
+    if (importedFile) {
+      downloadBlob(importedFile.blob, importedFile.name);
+      return;
+    }
 
-    const res = await api.get('/simulation/export', {
-      params,
-      responseType: 'blob',
-    });
-    downloadBlob(res.data, `simulation_${fieldId}.xlsx`);
-    message.success('Đã xuất file Excel');
-  } catch (err) {
-    console.error('Export error:', err);
-    const msg = await getBlobErrorMessage(err);
-    message.error(`Không thể xuất file: ${msg || 'lỗi không xác định'}`);
-  } finally {
-    setExporting(false);
-  }
-};
-// Mô phỏng từ file Excel thời tiết: gửi file lên, nhận về file kết quả .xlsx (không ghi vào DB)
-// const handleImportExcel = async (file) => {
-//   if (!fieldId) return;
-//   if (!file.name.toLowerCase().endsWith('.xlsx')) {
-//     message.error('Chỉ hỗ trợ file .xlsx');
-//     return;
-//   }
-//   setImporting(true);
-//   try {
-//     const form = new FormData();
-//     form.append('fieldId', fieldId);
-//     form.append('file', file);
+    // Đang xem dữ liệu đã lưu: gọi API export
+    setExporting(true);
+    try {
+      const params = { fieldId };
+      if (selectedCrop) params.cropStartTime = selectedCrop;
 
-//     const res = await api.post('/simulation/import', form, {
-//     responseType: 'blob',
-//     headers: { 'Content-Type': 'multipart/form-data' },
-//   });
-//     downloadBlob(res.data, `simulation_import_${fieldId}.xlsx`);
-//     message.success('Mô phỏng từ Excel hoàn tất, đã tải file kết quả');
-//   } catch (err) {
-//     console.error('Import error:', err);
-//     const msg = await getBlobErrorMessage(err);
-//     message.error(`Không thể mô phỏng từ file: ${msg || 'lỗi không xác định'}`);
-//   } finally {
-//     setImporting(false);
-//   }
-// };
+      const res = await api.get('/simulation/export', {
+        params,
+        responseType: 'blob',
+      });
+      downloadBlob(res.data, `simulation_${fieldId}.xlsx`);
+      message.success('Đã xuất file Excel');
+    } catch (err) {
+      console.error('Export error:', err);
+      const msg = await getBlobErrorMessage(err);
+      message.error(`Không thể xuất file: ${msg || 'lỗi không xác định'}`);
+    } finally {
+      setExporting(false);
+    }
+  };
+  // Mô phỏng từ file Excel thời tiết: gửi file lên, nhận về file kết quả .xlsx (không ghi vào DB)
 
-const handleImportExcel = async (file) => {
-  if (!fieldId) return;
-  if (!file.name.toLowerCase().endsWith('.xlsx')) {
-    message.error('Chỉ hỗ trợ file .xlsx');
-    return;
-  }
-  setImporting(true);
-  try {
-    const form = new FormData();
-    form.append('fieldId', fieldId);
-    form.append('file', file);
+  const handleImportExcel = async (file) => {
+    if (!fieldId) return;
+    if (!file.name.toLowerCase().endsWith('.xlsx')) {
+      message.error('Chỉ hỗ trợ file .xlsx');
+      return;
+    }
+    setImporting(true);
+    try {
+      const form = new FormData();
+      form.append('fieldId', fieldId);
+      form.append('file', file);
 
-    const res = await api.post('/simulation/import', form, {
-      headers: { 'Content-Type': 'multipart/form-data' },
-    });
-    const { fileBase64, irrigationEvents, ...sim } = res.data;
+      const res = await api.post('/simulation/import', form, {
+        headers: { 'Content-Type': 'multipart/form-data' },
+      });
+      const { fileBase64, irrigationEvents, ...sim } = res.data;
 
-    const blob = base64ToBlob(fileBase64);
-    const outName = `simulation_${file.name}`;
+      const blob = base64ToBlob(fileBase64);
+      const outName = `simulation_${file.name}`;
 
-    setChartData(buildChartData(sim, irrigationEvents));
-    setImportedFile({ name: outName, blob });
-    //downloadBlob(blob, outName);
-    message.success('Mô phỏng từ Excel hoàn tất');
-  } catch (err) {
-    console.error('Import error:', err);
-    const serverMsg = (typeof err.response?.data === 'string' && err.response.data) || err.message;
-    message.error(`Không thể mô phỏng từ file: ${serverMsg || 'lỗi không xác định'}`);
-  } finally {
-    setImporting(false);
-  }
-};
+      setChartData(buildChartData(sim, irrigationEvents));
+      setImportedFile({ name: outName, blob });
 
+      message.success('Mô phỏng từ Excel hoàn tất');
+    } catch (err) {
+      console.error('Import error:', err);
+      const serverMsg = (typeof err.response?.data === 'string' && err.response.data) || err.message;
+      message.error(`Không thể mô phỏng từ file: ${serverMsg || 'lỗi không xác định'}`);
+    } finally {
+      setImporting(false);
+    }
+  };
 
-// // Xuất kết quả mô phỏng đã lưu của vụ đang chọn ra Excel
-// const handleExportExcel = async () => {
-//   //if (!fieldId) return;
-//   if (!fieldId) return;
-//   if (importedFile) {
-//     downloadBlob(importedFile.blob, importedFile.name);
-//     return;
-//   }
-//   setExporting(true);
-//   try {
-//     const params = { fieldId };
-//     if (selectedCrop) params.cropStartTime = selectedCrop;
-
-//     const res = await api.get('/simulation/export', { params, responseType: 'blob' });
-//     downloadBlob(res.data, `simulation_${file.name}`);
-//     message.success('Đã xuất file Excel');
-//   } catch (err) {
-//     console.error('Export error:', err);
-//     const msg = await getBlobErrorMessage(err);
-//     message.error(`Không thể xuất file: ${msg || 'lỗi không xác định'}`);
-//   } finally {
-//     setExporting(false);
-//   }
-//   };
-
-  // const fetchChartData = async (cropStartTime = selectedCrop) => {
-  //   if (!fieldId) return;
-  //   setLoading(true);
-  //   try {
-  //     const params = { fieldId };
-  //     if (cropStartTime) params.cropStartTime = cropStartTime;
-
-  //     const [simRes, historyRes] = await Promise.all([
-  //       api.get('/simulation/chart', { params }),
-  //       fieldService.get('/irrigation-history', { params }),
-  //     ]);
-
-  //     const { day, yield: yields, leafArea, labels } = simRes.data;
-
-  //     // Aggregate irrigation_history events by day so the Irrigation chart on
-  //     // this page matches the totals shown in HistoryTab (instead of the
-  //     // simulation-predicted irrigation, which we ignore here on purpose).
-  //     const historyRows = Array.isArray(historyRes.data) ? historyRes.data : [];
-  //     const irrigationByDay = new Map();
-  //     historyRows.forEach((h) => {
-  //       const key = dayjs(h.time).format('YYYY-MM-DD');
-  //       irrigationByDay.set(key, (irrigationByDay.get(key) || 0) + (Number(h.amount) || 0));
-  //     });
-
-  //     // Index simulation rows by their YYYY-MM-DD so we can look them up by date.
-  //     const simByDay = new Map();
-  //     (day || []).forEach((d, index) => {
-  //       const dateObj = parseJavaDateString(d);
-  //       if (!dateObj) return;
-  //       simByDay.set(dayjs(dateObj).format('YYYY-MM-DD'), { raw: d, index });
-  //     });
-
-  //     // Walk a unified daily timeline from min(first sim day, first event day)
-  //     // to max(last sim day, last event day). Without this, irrigation events
-  //     // before the first sim day (e.g. simulation index 0, which the BE skips)
-  //     // or after the last sim day would silently drop from the cumulative.
-  //     const allKeys = [...simByDay.keys(), ...irrigationByDay.keys()];
-  //     const formattedData = [];
-  //     if (allKeys.length > 0) {
-  //       allKeys.sort();
-  //       const firstDay = dayjs(allKeys[0]);
-  //       const lastDay = dayjs(allKeys[allKeys.length - 1]);
-  //       let irrigationCumulative = 0;
-  //       for (let d = firstDay; !d.isAfter(lastDay, 'day'); d = d.add(1, 'day')) {
-  //         const key = d.format('YYYY-MM-DD');
-  //         const sim = simByDay.get(key);
-  //         irrigationCumulative += irrigationByDay.get(key) || 0;
-  //         formattedData.push({
-  //           time: d.format('DD/MM'),
-  //           fullTime: sim ? sim.raw : d.toISOString(),
-  //           yield: sim ? (yields?.[sim.index] ?? null) : null,
-  //           irrigation: Number(irrigationCumulative.toFixed(2)),
-  //           leafArea: sim ? (leafArea?.[sim.index] ?? null) : null,
-  //           labileCarbon: sim ? (labels?.[sim.index] ?? null) : null,
-  //         });
-  //       }
-  //     }
-  //     setChartData(formattedData);
-  //   } catch (error) {
-  //     console.error('Error details:', error);
-  //     message.error('Không thể tải dữ liệu mô phỏng');
-  //   } finally {
-  //     setLoading(false);
-  //   }
-  // };
   const fetchChartData = async (cropStartTime = selectedCrop) => {
-  if (!fieldId) return;
-  setLoading(true);
-  try {
-    const params = { fieldId };
-    if (cropStartTime) params.cropStartTime = cropStartTime;
+    if (!fieldId) return;
+    setLoading(true);
+    try {
+      const params = { fieldId };
+      if (cropStartTime) params.cropStartTime = cropStartTime;
 
-    const [simRes, historyRes] = await Promise.all([
-      api.get('/simulation/chart', { params }),
-      fieldService.get('/irrigation-history', { params }),
-    ]);
+      const [simRes, historyRes] = await Promise.all([
+        api.get('/simulation/chart', { params }),
+        fieldService.get('/irrigation-history', { params }),
+      ]);
 
-    setChartData(buildChartData(simRes.data, historyRes.data));
-    setImportedFile(null); // quay về dữ liệu đã lưu
-  } catch (error) {
-    console.error('Error details:', error);
-    message.error('Không thể tải dữ liệu mô phỏng');
-  } finally {
-    setLoading(false);
-  }
-};
+      setChartData(buildChartData(simRes.data, historyRes.data));
+      setImportedFile(null); // quay về dữ liệu đã lưu
+    } catch (error) {
+      console.error('Error details:', error);
+      message.error('Không thể tải dữ liệu mô phỏng');
+    } finally {
+      setLoading(false);
+    }
+  };
 
   useEffect(() => {
     if (fieldId && selectedCrop !== null) fetchChartData(selectedCrop);
@@ -390,13 +276,24 @@ const handleImportExcel = async (file) => {
   }, [fieldId, selectedCrop]);
 
   return (
-    <div style={{ padding: '24px' }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 24, flexWrap: 'wrap', gap: 12 }}>
-        <Title level={3} style={{ margin: 0 }}>Kết quả mô phỏng: {fieldName || fieldId}</Title>
+    <div>
+      <div
+        style={{
+          display: 'flex',
+          justifyContent: 'space-between',
+          alignItems: 'center',
+          marginBottom: 24,
+          flexWrap: 'wrap',
+          gap: 12,
+        }}
+      >
+        <Title level={4} style={{ margin: 0 }}>
+          Kết quả mô phỏng
+        </Title>
         <Space size={8} wrap>
           <Text strong>Mùa vụ:</Text>
           <Select
-            style={{ minWidth: 260 }}
+            style={{ width: 276 }}
             value={selectedCrop}
             onChange={setSelectedCrop}
             options={seasons.map((s) => ({
@@ -404,16 +301,18 @@ const handleImportExcel = async (file) => {
               label: (
                 <Space size={6}>
                   <span>{formatSeasonLabel(s)}</span>
-                  {s.isCurrent && <Tag color="green" style={{ margin: 0 }}>Đang chạy</Tag>}
+                  {s.isCurrent && (
+                    <Tag color="green" style={{ margin: 0 }}>
+                      Đang chạy
+                    </Tag>
+                  )}
                 </Space>
               ),
             }))}
             placeholder="Chọn mùa vụ"
             notFoundContent="Chưa có vụ nào"
           />
-          <Tooltip
-            title={isCurrentSelected ? '' : 'Chỉ có thể chạy mô phỏng cho vụ đang chạy'}
-          >
+          <Tooltip title={isCurrentSelected ? '' : 'Chỉ có thể chạy mô phỏng cho vụ đang chạy'}>
             <Button
               type="primary"
               icon={<PlayCircleOutlined />}
@@ -424,9 +323,8 @@ const handleImportExcel = async (file) => {
               Chạy mô phỏng
             </Button>
           </Tooltip>
-  
 
-          <Tooltip title="Chọn file .xlsx (time, rad, temp, rain, humidity, wind) để mô phỏng. Kết quả tải về máy, không lưu vào hệ thống.">
+          <Tooltip title="Chọn tệp .xlsx có các cột time, rad, temp, rain, humidity, wind. Nhấn Xuất Excel để lưu kết quả về máy.">
             <Upload
               accept=".xlsx"
               showUploadList={false}
@@ -452,29 +350,28 @@ const handleImportExcel = async (file) => {
             Xuất Excel
           </Button>
 
-
           <Button icon={<ReloadOutlined />} onClick={() => fetchChartData(selectedCrop)} loading={loading}>
             Làm mới
           </Button>
         </Space>
       </div>
-          {importedFile && (
-      <div style={{ marginBottom: 16 }}>
-        <Tag
-          color="blue"
-          closable
-          onClose={(e) => {
-            e.preventDefault();
-            fetchChartData(selectedCrop);
-          }}
-        >
-          Đang xem kết quả mô phỏng từ file (chưa lưu): {importedFile.name}
-        </Tag>
-      </div>
-    )}
+      {importedFile && (
+        <div style={{ marginBottom: 16 }}>
+          <Tag
+            color="blue"
+            closable
+            onClose={(e) => {
+              e.preventDefault();
+              fetchChartData(selectedCrop);
+            }}
+          >
+            Đang xem kết quả mô phỏng từ file (chưa lưu): {importedFile.name}
+          </Tag>
+        </div>
+      )}
       {loading ? (
-        <div style={{ textAlign: 'center', padding: '100px' }}>
-          <Spin size="large" tip="Đang tải dữ liệu biểu đồ..." />
+        <div style={{ textAlign: 'center', padding: '60px 10px' }}>
+          <Spin size="large" />
         </div>
       ) : (
         <YieldTab data={chartData} />

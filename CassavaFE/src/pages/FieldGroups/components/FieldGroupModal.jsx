@@ -1,15 +1,14 @@
 import React, { useEffect } from 'react';
 import { Modal, Form, Input } from 'antd';
 
-const FieldGroupModal = ({ open, onCancel, onSubmit, initialData }) => {
+const FieldGroupModal = ({ open, onCancel, onSubmit, initialData, saving }) => {
   const [form] = Form.useForm();
 
   useEffect(() => {
     if (open) {
+      form.resetFields();
       if (initialData) {
         form.setFieldsValue(initialData);
-      } else {
-        form.resetFields();
       }
     }
   }, [open, initialData, form]);
@@ -17,7 +16,8 @@ const FieldGroupModal = ({ open, onCancel, onSubmit, initialData }) => {
   const handleOk = () => {
     form.validateFields().then((values) => {
       onSubmit(values);
-      form.resetFields();
+    }).catch(({ errorFields }) => {
+      if (errorFields?.length) form.scrollToField(errorFields[0].name, { focus: true });
     });
   };
 
@@ -25,6 +25,7 @@ const FieldGroupModal = ({ open, onCancel, onSubmit, initialData }) => {
     <Modal
       title={initialData ? 'Chỉnh sửa nhóm cánh đồng' : 'Thêm nhóm cánh đồng mới'}
       open={open}
+      confirmLoading={saving}
       onOk={handleOk}
       onCancel={onCancel}
       okText="Lưu lại"
